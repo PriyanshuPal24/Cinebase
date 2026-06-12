@@ -1,4 +1,5 @@
 from typing import Annotated
+import requests
 
 from fastapi import FastAPI, Depends, status
 from fastapi.exceptions import HTTPException
@@ -14,14 +15,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 Base.metadata.create_all(bind=engine)
 
-base_url = 'https://api.themoviedb.org/3'
-api_key ="58d3afaf03e5bd24a593fe5675a3da0e"
+BASE_URL = 'https://api.themoviedb.org/3'
+API_KEY ="58d3afaf03e5bd24a593fe5675a3da0e"
 
 app = FastAPI()
 
 origins = [
     "http://localhost",
     "http://localhost:8080",
+    "http://localhost:5173"
 ]
 
 app.add_middleware(
@@ -31,6 +33,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.get("/api/movies/popular")
+def get_popular_movies():
+    url = BASE_URL + "/movie/popular?language=en-US&page=1"
+    headers = {
+        "accept": "application/json",
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI1OGQzYWZhZjAzZTViZDI0YTU5M2ZlNTY3NWEzZGEwZSIsIm5iZiI6MTc4MDkxNDE3MS41ODksInN1YiI6IjZhMjY5N2ZiOWRiYWZiMmE1Y2I0Y2MzMCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.klzbspwmnfnPqvbSzD9H-0udtq3UIXTeKnixTFRjQvI"
+    }
+
+    response = requests.get(url, headers=headers, verify=False)
+    return response.json()
 
 
 @app.post("/api/user", response_model = UserResponse, status_code = status.HTTP_201_CREATED)
