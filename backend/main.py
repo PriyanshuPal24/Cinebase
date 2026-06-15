@@ -12,11 +12,10 @@ from schemas import UserCreate, UserResponse, UserUpdate, MovieResponse, MovieAd
 
 from fastapi.middleware.cors import CORSMiddleware
 
-
 Base.metadata.create_all(bind=engine)
 
 BASE_URL = 'https://api.themoviedb.org/3'
-API_KEY ="58d3afaf03e5bd24a593fe5675a3da0e"
+API_KEY = "58d3afaf03e5bd24a593fe5675a3da0e"
 
 app = FastAPI()
 
@@ -35,18 +34,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Reusable browser-mimicking headers profile to completely prevent TMDB 10054 Connection Drops
-TMDB_HEADERS = {
+# 1. FIXED: Persistent Session Engine setup kiya taaki 2nd time connection reset na ho
+tmdb_session = requests.Session()
+tmdb_session.verify = False  # SSL warning bypass for corporate proxy
+tmdb_session.headers.update({
     "accept": "application/json",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-}
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Connection": "keep-alive"  # Connection ko open aur reusable rakhega
+})
 
 @app.get("/api/movies/popular")
 def get_popular_movies():
-    url = f"{BASE_URL}/movie/popular?api_key={API_KEY}&language=en-US&page=1"
+    url = f"{BASE_URL}/movie/popular"
+    params = {"api_key": API_KEY, "language": "en-US", "page": 1}
     try:
-        # FIXED: Added the required fallback headers configuration block
-        response = requests.get(url, headers=TMDB_HEADERS, timeout=5, verify=False)
+        # 2. FIXED: requests.get ki jagah tmdb_session.get use kiya params ke saath
+        response = tmdb_session.get(url, params=params, timeout=10)
+        response.raise_for_status()
         return response.json()
     except requests.exceptions.RequestException as e:
         raise HTTPException(status_code=500, detail=f"TMDB Gateway Error: {str(e)}")
@@ -54,10 +58,11 @@ def get_popular_movies():
 
 @app.get("/api/movies/top-rated")
 def get_top_rated_movies():
-    url = f"{BASE_URL}/movie/top_rated?api_key={API_KEY}&language=en-US&page=1"
+    url = f"{BASE_URL}/movie/top_rated"
+    params = {"api_key": API_KEY, "language": "en-US", "page": 1}
     try:
-        # FIXED: Added the required fallback headers configuration block
-        response = requests.get(url, headers=TMDB_HEADERS, timeout=5, verify=False)
+        response = tmdb_session.get(url, params=params, timeout=10)
+        response.raise_for_status()
         return response.json()
     except requests.exceptions.RequestException as e:
         raise HTTPException(status_code=500, detail=f"TMDB Gateway Error: {str(e)}")
@@ -65,14 +70,18 @@ def get_top_rated_movies():
 
 @app.get("/api/movies/{movie_id}")
 def get_movie_detail(movie_id: int):
-    url = f"{BASE_URL}/movie/{movie_id}?api_key={API_KEY}&language=en-US"
+    url = f"{BASE_URL}/movie/{movie_id}"
+    params = {"api_key": API_KEY, "language": "en-US"}
     try:
-        response = requests.get(url, headers=TMDB_HEADERS, timeout=5, verify=False)
+        response = tmdb_session.get(url, params=params, timeout=10)
         if response.status_code == 404:
             raise HTTPException(status_code=404, detail="Movie not found in TMDB dataset")
+        response.raise_for_status()
         return response.json()
     except requests.exceptions.RequestException as e:
         raise HTTPException(status_code=500, detail=f"TMDB Gateway Error: {str(e)}")
+
+
 
 
 @app.post("/api/user", response_model = UserResponse, status_code = status.HTTP_201_CREATED)
