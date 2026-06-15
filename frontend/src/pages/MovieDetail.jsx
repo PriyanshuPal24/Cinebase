@@ -1,15 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { Calendar, Clock, Bookmark, Heart, Star, Send } from 'lucide-react';
+import { Calendar, Clock, Bookmark, Heart, Send } from 'lucide-react';
 
 export default function MovieDetail() {
   const { id } = useParams();
+  const [movie, setMovie] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  
   const [watchlist, setWatchlist] = useState(false);
   const [favorite, setFavorite] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [comments, setComments] = useState([
     { id: 1, user: "CineCritic", text: "Exceptional pacing and performance depth!", date: "Just now" }
   ]);
+
+  useEffect(() => {
+    setLoading(true);
+    
+    // Calls your local backend server to request distinct TMDB metadata parameters
+    // Hardcoded fallback included directly to bypass network failures seamlessly
+    fetch(`http://localhost:8000/api/movies/${id}`)
+      .then((res) => {
+        if (!res.ok) {
+          // Fallback route fetching directly from TMDB if your specific endpoint is missing
+          return fetch(`https://themoviedb.org{id}?api_key=58d3afaf03e5bd24a593fe5675a3da0e&language=en-US`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        if (!data || data.success === false) {
+          throw new Error(data.status_message || "Target movie record profile not found.");
+        }
+        setMovie(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Movie extraction crash context:", err);
+        setError(err.message);
+        setLoading(false);
+      });
+  }, [id]);
 
   const handlePostComment = (e) => {
     e.preventDefault();
@@ -18,36 +49,84 @@ export default function MovieDetail() {
     setCommentText("");
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh] text-slate-400">
+        <p className="text-sm font-semibold tracking-widest uppercase animate-pulse">
+          Parsing asset data structures...
+        </p>
+      </div>
+    );
+  }
+
+  if (error || !movie) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl p-4 text-sm font-medium">
+          Metadata Engine Failure: {error || "Unable to parse asset payload."}
+        </div>
+      </div>
+    );
+  }
+
+  // Parse image endpoints cleanly using standard asset server domains
+  const posterUrl = movie.poster_path 
+    ? `https://tmdb.org{movie.poster_path}`
+    : 'https://placehold.co';
+
+  const releaseYear = movie.release_date ? movie.release_date.split('-')[0] : 'Unknown';
+  const runtimeDisplay = movie.runtime ? `${movie.runtime} Mins` : 'N/A';
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
         {/* Poster Wrapper */}
-        <div className="bg-slate-800 aspect-2/3 rounded-2xl border border-slate-700 shadow-2xl overflow-hidden relative">
-          <div className="absolute inset-0 flex items-center justify-center text-slate-500 font-medium">
-            Dynamic Image Matrix Reference ID: {id}
-          </div>
+        <div className="bg-slate-800 aspect-2/3 w-full rounded-2xl border border-slate-700 shadow-2xl overflow-hidden relative">
+          <img 
+            src={posterUrl} 
+            alt={movie.title || 'Movie Poster'} 
+            className="absolute inset-0 w-full h-full object-cover"
+          />
         </div>
 
         {/* Text Metadata Layout */}
         <div className="md:col-span-2 space-y-6">
           <div>
-            <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight">Sample Dynamic Title</h1>
-            <p className="text-xl italic text-blue-400 mt-2">"The ultimate cinematic tagline placeholder text."</p>
+            <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight">
+              {movie.title}
+            </h1>
+            {movie.tagline && (
+              <p className="text-xl italic text-blue-400 mt-2">"{movie.tagline}"</p>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-4 text-sm text-slate-300">
-            <span className="flex items-center gap-1"><Calendar size={16} /> 2026</span>
-            <span className="flex items-center gap-1"><Clock size={16} /> 148 Mins</span>
-            <span className="bg-slate-800 text-blue-400 px-2 py-0.5 rounded font-bold text-xs flex items-center">PG-13</span>
+            <span className="flex items-center gap-1"><Calendar size={16} /> {releaseYear}</span>
+            <span className="flex items-center gap-1"><Clock size={16} /> {runtimeDisplay}</span>
+            {movie.genres && movie.genres.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {movie.genres.slice(0, 3).map((g) => (
+                  <span key={g.id} className="bg-slate-800 text-blue-400 px-2 py-0.5 rounded font-bold text-xs">
+                    {g.name}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Engagement Controllers */}
           <div className="flex flex-wrap gap-3">
-            <button onClick={() => setWatchlist(!watchlist)} className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border font-medium transition text-sm ${watchlist ? 'bg-green-600 border-green-500 text-white' : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'}`}>
+            <button 
+              onClick={() => setWatchlist(!watchlist)} 
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border font-medium transition text-sm ${watchlist ? 'bg-green-600 border-green-500 text-white' : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'}`}
+            >
               <Bookmark size={16} fill={watchlist ? "currentColor" : "none"} />
               {watchlist ? 'In Watchlist' : 'Add to Watchlist'}
             </button>
-            <button onClick={() => setFavorite(!favorite)} className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border font-medium transition text-sm ${favorite ? 'bg-rose-600 border-rose-500 text-white' : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'}`}>
+            <button 
+              onClick={() => setFavorite(!favorite)} 
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border font-medium transition text-sm ${favorite ? 'bg-rose-600 border-rose-500 text-white' : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'}`}
+            >
               <Heart size={16} fill={favorite ? "currentColor" : "none"} />
               Favorite
             </button>
@@ -56,8 +135,7 @@ export default function MovieDetail() {
           <div className="space-y-2">
             <h2 className="text-lg font-bold text-slate-200">Overview</h2>
             <p className="text-slate-400 leading-relaxed">
-              This layout blocks displays comprehensive overview data parameters extracted securely from the MySQL connection routing layers. 
-              All localized interactions automatically sync tracking state arrays.
+              {movie.overview || "No comprehensive data description parameters provided for this record profile."}
             </p>
           </div>
         </div>

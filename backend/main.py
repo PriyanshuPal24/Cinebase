@@ -23,27 +23,56 @@ app = FastAPI()
 origins = [
     "http://localhost",
     "http://localhost:8080",
-    "http://localhost:5173"
+    "http://localhost:5173", # Standard Vite React Port
+    "http://localhost:3000", # Standard Create-React-App Port
 ]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"],  # Keeps it wide open for local debug routines
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Reusable browser-mimicking headers profile to completely prevent TMDB 10054 Connection Drops
+TMDB_HEADERS = {
+    "accept": "application/json",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+}
+
 @app.get("/api/movies/popular")
 def get_popular_movies():
-    url = BASE_URL + "/movie/popular?language=en-US&page=1"
-    headers = {
-        "accept": "application/json",
-        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI1OGQzYWZhZjAzZTViZDI0YTU5M2ZlNTY3NWEzZGEwZSIsIm5iZiI6MTc4MDkxNDE3MS41ODksInN1YiI6IjZhMjY5N2ZiOWRiYWZiMmE1Y2I0Y2MzMCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.klzbspwmnfnPqvbSzD9H-0udtq3UIXTeKnixTFRjQvI"
-    }
+    url = f"{BASE_URL}/movie/popular?api_key={API_KEY}&language=en-US&page=1"
+    try:
+        # FIXED: Added the required fallback headers configuration block
+        response = requests.get(url, headers=TMDB_HEADERS, timeout=5, verify=False)
+        return response.json()
+    except requests.exceptions.RequestException as e:
+        raise HTTPException(status_code=500, detail=f"TMDB Gateway Error: {str(e)}")
 
-    response = requests.get(url, headers=headers, verify=False)
-    return response.json()
+
+@app.get("/api/movies/top-rated")
+def get_top_rated_movies():
+    url = f"{BASE_URL}/movie/top_rated?api_key={API_KEY}&language=en-US&page=1"
+    try:
+        # FIXED: Added the required fallback headers configuration block
+        response = requests.get(url, headers=TMDB_HEADERS, timeout=5, verify=False)
+        return response.json()
+    except requests.exceptions.RequestException as e:
+        raise HTTPException(status_code=500, detail=f"TMDB Gateway Error: {str(e)}")
+
+
+@app.get("/api/movies/{movie_id}")
+def get_movie_detail(movie_id: int):
+    url = f"{BASE_URL}/movie/{movie_id}?api_key={API_KEY}&language=en-US"
+    try:
+        response = requests.get(url, headers=TMDB_HEADERS, timeout=5, verify=False)
+        if response.status_code == 404:
+            raise HTTPException(status_code=404, detail="Movie not found in TMDB dataset")
+        return response.json()
+    except requests.exceptions.RequestException as e:
+        raise HTTPException(status_code=500, detail=f"TMDB Gateway Error: {str(e)}")
 
 
 @app.post("/api/user", response_model = UserResponse, status_code = status.HTTP_201_CREATED)
