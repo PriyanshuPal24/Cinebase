@@ -2,6 +2,7 @@ import React from 'react';
 import MovieCard from './MovieCard';
 
 export default function MovieCarousel({ title, movies = [] }) {
+
   return (
     <section className="space-y-4">
       <h2 className="text-2xl font-bold text-slate-100 tracking-wide border-b border-slate-800 pb-2">
@@ -20,7 +21,7 @@ export default function MovieCarousel({ title, movies = [] }) {
         ) : (
           movies.map((movie) => (
             // shrink-0 prevents cards from shrinking down inside the flex layout wrapper box
-            <div key={movie.id} className="w-40 sm:w-44 shrink-0 snap-start">
+            <div key={movie.id} className="w-40 sm:w-44 shrink-0 snap-start" onClick={() => handleMovieClick(movie.id)}>
               <MovieCard movie={movie} />
             </div>
           ))

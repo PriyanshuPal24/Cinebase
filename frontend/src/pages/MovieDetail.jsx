@@ -8,8 +8,8 @@ export default function MovieDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
-  const [watchlist, setWatchlist] = useState(false);
   const [favorite, setFavorite] = useState(false);
+  const [isTogglingFav, setIsTogglingFav] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [comments, setComments] = useState([
     { id: 1, user: "CineCritic", text: "Exceptional pacing and performance depth!", date: "Just now" }
@@ -22,11 +22,10 @@ export default function MovieDetail() {
     // Hardcoded fallback included directly to bypass network failures seamlessly
     fetch(`http://localhost:8000/api/movies/${id}`)
       .then((res) => {
-        if (!res.ok) {
+        if (res.ok) {
           // Fallback route fetching directly from TMDB if your specific endpoint is missing
-          return fetch(`https://themoviedb.org{id}?api_key=58d3afaf03e5bd24a593fe5675a3da0e&language=en-US`);
+          return res.json();
         }
-        return res.json();
       })
       .then((data) => {
         if (!data || data.success === false) {
@@ -41,6 +40,33 @@ export default function MovieDetail() {
         setLoading(false);
       });
   }, [id]);
+
+  const handleFavoriteToggle = async () => {
+    if (isTogglingFav) return;
+    setIsTogglingFav(true);
+
+    try {
+      // Note: Backend ideally needs a POST/DELETE route here instead of GET
+      const response = await fetch(`http://localhost:8000/api/library`, {
+        method: 'POST', 
+        headers: {
+          'Content-Type': 'application/json',
+          // Include your Auth token here if using JWT/OAuth2
+           'Authorization': `Bearer ${localStorage.getItem('access_token')}` 
+        },
+        body: JSON.stringify({ movie_id: id })
+      });
+
+      if (!response.ok) throw new Error("Failed to update library status");
+
+      setFavorite(!favorite);
+    } catch (err) {
+      console.error("Library sync error:", err);
+      alert("Could not update favorite selection.");
+    } finally {
+      setIsTogglingFav(false);
+    }
+  };
 
   const handlePostComment = (e) => {
     e.preventDefault();
@@ -71,7 +97,7 @@ export default function MovieDetail() {
 
   // Parse image endpoints cleanly using standard asset server domains
   const posterUrl = movie.poster_path 
-    ? `https://tmdb.org{movie.poster_path}`
+    ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
     : 'https://placehold.co';
 
   const releaseYear = movie.release_date ? movie.release_date.split('-')[0] : 'Unknown';
@@ -117,18 +143,12 @@ export default function MovieDetail() {
           {/* Engagement Controllers */}
           <div className="flex flex-wrap gap-3">
             <button 
-              onClick={() => setWatchlist(!watchlist)} 
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border font-medium transition text-sm ${watchlist ? 'bg-green-600 border-green-500 text-white' : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'}`}
-            >
-              <Bookmark size={16} fill={watchlist ? "currentColor" : "none"} />
-              {watchlist ? 'In Watchlist' : 'Add to Watchlist'}
-            </button>
-            <button 
-              onClick={() => setFavorite(!favorite)} 
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border font-medium transition text-sm ${favorite ? 'bg-rose-600 border-rose-500 text-white' : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'}`}
+              onClick={handleFavoriteToggle} 
+              disabled={isTogglingFav}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border font-medium transition text-sm ${favorite ? 'bg-rose-600 border-rose-500 text-white' : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'} ${isTogglingFav ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <Heart size={16} fill={favorite ? "currentColor" : "none"} />
-              Favorite
+              {favorite ? 'Favorited' : 'Favorite'}
             </button>
           </div>
 

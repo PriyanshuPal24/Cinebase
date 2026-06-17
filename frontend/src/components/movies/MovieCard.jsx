@@ -13,15 +13,7 @@ export default function MovieCard({ movie }) {
   const pathValue = movie.poster_path || movie.poster || movie.poster_url;
 
   if (pathValue) {
-    if (pathValue.startsWith('http')) {
-      posterUrl = pathValue; 
-    } else {
-      const cleanPath = pathValue.startsWith('/') 
-        ? pathValue.slice(1) 
-        : pathValue;
-      
-      posterUrl = `https://tmdb.org{cleanPath}`;
-    }
+    posterUrl = `https://image.tmdb.org/t/p/w500${pathValue}`;
   }
 
   // Fallback rating handling to support structural variations between tables

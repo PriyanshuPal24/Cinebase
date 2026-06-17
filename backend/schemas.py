@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import List
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 class UserBase(BaseModel):
@@ -26,6 +27,19 @@ class UserUpdate(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+class APICall(BaseModel):
+    id: int
+    title: str
+    overview: str
+    release_date: str
+    vote_average: float
+    poster_path: str | None = Field(default="", max_length=150)
+
+class MovieResponse(BaseModel):
+    page:int
+    results: List[APICall]
+    
 
 class FavoriteCreate(BaseModel):
     movie_id: int
