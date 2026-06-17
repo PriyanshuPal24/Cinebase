@@ -26,3 +26,14 @@ class UserUpdate(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+class FavoriteCreate(BaseModel):
+    movie_id: int
+
+class FavoriteResponse(FavoriteCreate):
+    model_config = ConfigDict(from_attributes=True)
+    
+    id: int
+    user_id: int
+    date_added: datetime
+    author: UserPublic

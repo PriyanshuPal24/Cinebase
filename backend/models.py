@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
@@ -18,14 +18,13 @@ class User(Base):
 
 class Library(Base):
     __tablename__ = "library"
-    #needs column updating
-    movie_id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    movie_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    rating: Mapped[int] = mapped_column(Integer)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    
+    movie_id: Mapped[int] = mapped_column(Integer)
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id"),
-        nullable=False,
-        index=True,
+        nullable=False
     )
     date_added: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -33,3 +32,7 @@ class Library(Base):
     )
 
     author: Mapped[User] = relationship(back_populates="library")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "movie_id", name="uq_user_movie"),
+    )

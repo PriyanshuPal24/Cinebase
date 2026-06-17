@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from database import Base, engine
-from routers import users, api
+from routers import users, api, library
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -44,6 +44,7 @@ app.add_middleware(
 
 app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(api.router, prefix="/api/movies", tags=["movies"])
+app.include_router(library.router, prefix="/api/library", tags=["library"])
 
 @app.exception_handler(StarletteHTTPException)
 async def general_http_exception_handler(
