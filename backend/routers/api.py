@@ -35,3 +35,18 @@ def get_top_rated_movies():
         return response.json()
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    
+@router.get("/search")
+def search_movies():
+    url = f"{BASE_URL}/search/movie"
+    headers = {
+        "accept": "application/json",
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI1OGQzYWZhZjAzZTViZDI0YTU5M2ZlNTY3NWEzZGEwZSIsIm5iZiI6MTc4MDkxNDE3MS41ODksInN1YiI6IjZhMjY5N2ZiOWRiYWZiMmE1Y2I0Y2MzMCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.klzbspwmnfnPqvbSzD9H-0udtq3UIXTeKnixTFRjQvI",
+        "Connection": "close",
+    }
+    try:
+        response = requests.get(url, headers=headers)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
