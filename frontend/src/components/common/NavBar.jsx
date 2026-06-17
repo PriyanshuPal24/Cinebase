@@ -1,8 +1,48 @@
-import React from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { Film } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Film, LogOut } from 'lucide-react';
 
 export default function Navbar() {
+  const navigate = useNavigate();
+  const location = useLocation(); 
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  // Helper function to dynamically check storage state
+  const checkTokenStatus = () => {
+    const token = localStorage.getItem('access_token');
+    setIsLoggedIn(!!token);
+  };
+
+  useEffect(() => {
+    // 1. Run immediately on component load or mount to sync states instantly
+    checkTokenStatus();
+
+    // 2. Custom event listener callback for internal actions
+    const handleAuthEvent = (e) => {
+      if (e.detail && typeof e.detail.loggedIn === "boolean") {
+        setIsLoggedIn(e.detail.loggedIn);
+      } else {
+        checkTokenStatus();
+      }
+    };
+
+    window.addEventListener("authChange", handleAuthEvent);
+    
+    return () => {
+      window.removeEventListener("authChange", handleAuthEvent);
+    };
+  }, [location]); // Re-runs layout analysis on page navigation loops
+
+  const handleLogout = () => {
+    localStorage.removeItem('access_token');
+    
+    // Broadcast logout state change instantly
+    const logoutEvent = new CustomEvent("authChange", { detail: { loggedIn: false } });
+    window.dispatchEvent(logoutEvent);
+    
+    navigate('/login');
+  };
+
   const activeStyle = ({ isActive }) => 
     `text-sm font-medium transition ${isActive ? 'text-blue-400 font-semibold' : 'text-slate-400 hover:text-white'}`;
 
@@ -19,9 +59,20 @@ export default function Navbar() {
             <NavLink to="/" className={activeStyle}>Home</NavLink>
             <NavLink to="/search" className={activeStyle}>Search</NavLink>
             <NavLink to="/profile" className={activeStyle}>Profile</NavLink>
-            <Link to="/login" className="text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition shadow-md shadow-blue-600/10">
-              Sign In
-            </Link>
+            
+            {isLoggedIn ? (
+              <button 
+                onClick={handleLogout} 
+                className="text-sm font-semibold bg-slate-900 border border-slate-800 hover:bg-slate-800 text-red-400 hover:text-red-300 px-4 py-2 rounded-lg transition shadow-md flex items-center gap-1.5"
+              >
+                <LogOut size={14} /> 
+                Logout
+              </button>
+            ) : (
+              <Link to="/login" className="text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition shadow-md shadow-blue-600/10">
+                Sign In
+              </Link>
+            )}
           </div>
         </div>
       </div>

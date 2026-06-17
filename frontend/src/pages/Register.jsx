@@ -5,32 +5,37 @@ import { UserPlus } from 'lucide-react';
 export default function Register() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
+    setLoading(true);
 
     const formData = new FormData(e.currentTarget);
     const userData = Object.fromEntries(formData.entries());
 
     try {
       const response = await fetch('http://localhost:8000/api/users', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(userData),
-          });
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(userData),
+      });
       
       const result = await response.json();
       
       if (!response.ok) {
-        throw new Error(result.message || 'Registration failed. Please try again.');
+        // FIXED: Changed result.message to result.detail to read standard FastAPI HTTPExceptions
+        throw new Error(result.detail || 'Registration failed. Please try again.');
       }
     
       navigate('/login');
     } catch (err) {
-      setError(err.message); // Set error message to display in UI
+      setError(err.message); // Displays the clean backend rejection in your UI
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -43,7 +48,7 @@ export default function Register() {
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl font-medium">
+          <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl font-medium text-center">
             {error}
           </div>
         )}
@@ -61,8 +66,8 @@ export default function Register() {
             <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Security Password</label>
             <input required name='password' type="password" placeholder="••••••••" className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-slate-600" />
           </div>
-          <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl font-bold transition flex items-center justify-center gap-2 text-sm shadow-lg shadow-indigo-600/10">
-            <UserPlus size={16} /> Register Details
+          <button type="submit" disabled={loading} className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-900 text-white py-3 rounded-xl font-bold transition flex items-center justify-center gap-2 text-sm shadow-lg shadow-indigo-600/10">
+            <UserPlus size={16} /> {loading ? 'Registering...' : 'Register Details'}
           </button>
         </form>
 
