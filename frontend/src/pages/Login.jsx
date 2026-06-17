@@ -1,14 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
 
 export default function Login() {
   const navigate = useNavigate();
+  const [error, setError] = useState('');
 
-  const handleSignIn = (e) => {
+  const handleSignIn = async (e) => {
     e.preventDefault();
-    // Bypasses endpoint handshakes for instant layout testing
-    navigate('/');
+    setError('');
+
+    const formData = new FormData(e.currentTarget);
+
+    try {
+      const response = await fetch('http://localhost:8000/api/users/token', {
+            method: 'POST',
+            body: formData,
+          });
+
+      if (response.ok) {
+        const result = await response.json();
+
+        localStorage.setItem('access_token', result.access_token);
+
+        navigate('/');
+
+      } else {
+            throw new Error(result.message || 'Registration failed. Please try again.');
+      }
+      
+    } catch (err) {
+      setError(err.message); // Set error message to display in UI
+    }
   };
 
   return (
@@ -19,14 +42,20 @@ export default function Login() {
           <p className="text-slate-400 text-sm">Secure your active account session profile state</p>
         </div>
 
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl font-medium">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSignIn} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Email Interface</label>
-            <input required type="email" placeholder="name@domain.com" className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-slate-600" />
+            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Email</label>
+            <input required id="email" name="username" type="email" placeholder="name@domain.com" className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-slate-600" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Security Token</label>
-            <input required type="password" placeholder="••••••••" className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-slate-600" />
+            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Password</label>
+            <input required id="password" name="password" type="password" placeholder="••••••••" className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-slate-600" />
           </div>
           <button type="submit" className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl font-bold transition flex items-center justify-center gap-2 text-sm shadow-lg shadow-blue-600/10">
             <LogIn size={16} /> Sign In

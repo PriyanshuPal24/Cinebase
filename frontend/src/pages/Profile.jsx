@@ -19,13 +19,7 @@ export default function Profile() {
       </div>
 
       {/* Relational Database Matrix Placeholders */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <section className="space-y-4">
-          <h3 className="text-lg font-bold text-slate-200 flex items-center gap-2"><Film size={18} className="text-blue-500" /> Watchlist Submissions</h3>
-          <div className="bg-slate-800/30 rounded-xl border border-slate-800 p-8 text-center text-slate-500 text-sm">
-            No items reference TMDB IDs locally.
-          </div>
-        </section>
+      <div className="grid grid-cols-1">
 
         <section className="space-y-4">
           <h3 className="text-lg font-bold text-slate-200 flex items-center gap-2"><Layers size={18} className="text-rose-500" /> Favorite Collections</h3>

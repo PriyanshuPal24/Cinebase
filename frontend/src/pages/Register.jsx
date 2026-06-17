@@ -1,23 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
 
 export default function Register() {
   const navigate = useNavigate();
+  const [error, setError] = useState('');
 
   const handleRegister = async (e) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const data = Object.fromEntries(formData.entries());
+    setError('');
 
-    console.log(data);
-    await fetch('http://localhost:8000/api/user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    console.log(e)
-    navigate('/login');
+    const formData = new FormData(e.currentTarget);
+    const userData = Object.fromEntries(formData.entries());
+
+    try {
+      const response = await fetch('http://localhost:8000/api/users', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(userData),
+          });
+      
+      const result = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(result.message || 'Registration failed. Please try again.');
+      }
+    
+      navigate('/login');
+    } catch (err) {
+      setError(err.message); // Set error message to display in UI
+    }
   };
 
   return (
@@ -27,6 +41,12 @@ export default function Register() {
           <h2 className="text-3xl font-black text-white tracking-tight">Create Account</h2>
           <p className="text-slate-400 text-sm">Join CineBase to sync profiles and watchlists</p>
         </div>
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl font-medium">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleRegister} className="space-y-4">
           <div>
