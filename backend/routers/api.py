@@ -35,6 +35,22 @@ def get_top_rated_movies():
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
     
+@router.get("/search", response_model=MovieResponse, status_code=status.HTTP_200_OK)
+def search_movies(query:str):
+    url = f"{BASE_URL}/search/movie"
+    headers = {
+        "accept": "application/json",
+        "Authorization": f"Bearer {access_token}",
+    }
+    params = {
+        "query": f"{query}"
+    }
+    try:
+        response = requests.get(url, headers=headers, params=params)
+        return response.json()
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+    
 @router.get("/{movie_id}", status_code=status.HTTP_200_OK)
 def movie_details(movie_id:int):
     url = f"{BASE_URL}/movie/{movie_id}"
@@ -49,15 +65,3 @@ def movie_details(movie_id:int):
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
     
-@router.get("/search", response_model=MovieResponse, status_code=status.HTTP_200_OK)
-def search_movies():
-    url = f"{BASE_URL}/search/movie"
-    headers = {
-        "accept": "application/json",
-        "Authorization": f"Bearer {access_token}",
-    }
-    try:
-        response = requests.get(url, headers=headers)
-        return response.json()
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
