@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
+import FavoriteButton from './FavoriteButton'; // Imported from the same directory
 
 export default function MovieCard({ movie }) {
   if (!movie) return null;
@@ -43,15 +44,25 @@ export default function MovieCard({ movie }) {
         )}
       </div>
       
-      <div className="p-3">
-        <h3 className="font-bold text-slate-100 text-sm truncate group-hover:text-blue-400 transition">
-          {movie.title || 'Saved Classic'}
-        </h3>
-        <p className="text-xs text-slate-400 mt-1">
-          {movie.release_date && typeof movie.release_date === 'string'
-            ? movie.release_date.split('-')[0] 
-            : 'Stored'}
-        </p>
+      <div className="p-3 space-y-3">
+        <div>
+          <h3 className="font-bold text-slate-100 text-sm truncate group-hover:text-blue-400 transition">
+            {movie.title || 'Saved Classic'}
+          </h3>
+          <p className="text-xs text-slate-400 mt-1">
+            {movie.release_date && typeof movie.release_date === 'string'
+              ? movie.release_date.split('-')[0] 
+              : 'Stored'}
+          </p>
+        </div>
+
+        {/* 
+          CRITICAL FIX: e.preventDefault() blocks the wrapping Link tag 
+          from navigating when clicking inside the button component matrix bounds 
+        */}
+        <div onClick={(e) => e.preventDefault()} className="relative z-20 pt-1">
+          <FavoriteButton movie={movie} />
+        </div>
       </div>
     </Link>
   );

@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { User, Layers, Loader2, LogOut, Trash2 } from 'lucide-react';
+import { User, Layers, Loader2, LogOut, Trash2, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function Profile() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
+  const [favorites, setFavorites] = useState([]); // Holds only this user's logged-in favorites
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchProfile = async () => {
+    const fetchProfileAndFavorites = async () => {
       const token = localStorage.getItem('access_token');
       
       if (!token) {
@@ -18,35 +19,69 @@ export default function Profile() {
       }
 
       try {
-        const response = await fetch('http://localhost:8000/api/users/me', {
+        // 1. Fetch authenticated profile data
+        const profileResponse = await fetch('http://localhost:8000/api/users/me', {
           method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
+          headers: { 'Authorization': `Bearer ${token}` }
         });
 
-        const data = await response.json();
-
-        if (response.ok) {
-          setProfile(data);
-        } else {
+        if (!profileResponse.ok) {
           localStorage.removeItem('access_token');
+          // Broadcast auth change to navbar
+          window.dispatchEvent(new CustomEvent("authChange", { detail: { loggedIn: false } }));
           navigate('/login');
+          return;
+        }
+
+        const profileData = await profileResponse.json();
+        setProfile(profileData);
+
+        // 2. Fetch only this logged-in user's favorites from GET /api/library
+        const libraryResponse = await fetch('http://localhost:8000/api/library', {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (libraryResponse.ok) {
+          const libraryData = await libraryResponse.json();
+          setFavorites(libraryData);
         }
       } catch (err) {
-        console.error("Profile endpoint sync issue:", err);
+        console.error("Profile/Library sync issue:", err);
         setError("Could not retrieve account connection parameters.");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchProfile();
+    fetchProfileAndFavorites();
   }, [navigate]);
 
   const handleLogout = () => {
     localStorage.removeItem('access_token');
+    // Broadcast event to keep Navbar in sync instantly
+    window.dispatchEvent(new CustomEvent("authChange", { detail: { loggedIn: false } }));
     navigate('/login');
+  };
+
+  // MATCHES SWAGGER: Hits DELETE /api/library/{id}
+  const handleRemoveFavorite = async (id) => {
+    const token = localStorage.getItem('access_token');
+
+    try {
+      const response = await fetch(`http://localhost:8000/api/library/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        setFavorites((prev) => prev.filter((item) => item.id !== id));
+      } else {
+        alert("Failed to remove item from your favorites.");
+      }
+    } catch (err) {
+      console.error("Remove favorite error:", err);
+    }
   };
 
   const handleDeleteAccount = async () => {
@@ -58,16 +93,14 @@ export default function Profile() {
 
     const token = localStorage.getItem('access_token');
     try {
-      // MATCHES SWAGGER: Hits the explicit DELETE /api/users/{user_id} path variable endpoint
       const response = await fetch(`http://localhost:8000/api/users/${profile.id}`, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        headers: { 'Authorization': `Bearer ${token}` }
       });
 
       if (response.ok) {
         localStorage.removeItem('access_token');
+        window.dispatchEvent(new CustomEvent("authChange", { detail: { loggedIn: false } }));
         alert("Your account has been successfully purged from our servers.");
         navigate('/register');
       } else {
@@ -136,15 +169,41 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* Relational Database Matrix Placeholders */}
+      {/* Dynamic Favorites Display Matrix */}
       <div className="grid grid-cols-1">
         <section className="space-y-4">
           <h3 className="text-lg font-bold text-slate-200 flex items-center gap-2">
             <Layers size={18} className="text-rose-500" /> Favorite Collections
           </h3>
-          <div className="bg-slate-900/40 rounded-xl border border-slate-800 p-8 text-center text-slate-500 text-sm">
-            No items favorited yet.
-          </div>
+          
+          {favorites.length === 0 ? (
+            <div className="bg-slate-900/40 rounded-xl border border-slate-800 p-8 text-center text-slate-500 text-sm">
+              No items favorited yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {favorites.map((item) => (
+                <div 
+                  key={item.id} 
+                  className="bg-slate-950 border border-slate-800 p-4 rounded-xl flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Heart size={16} className="text-rose-500 shrink-0 fill-rose-500" />
+                    <span className="text-sm font-medium text-slate-200 truncate">
+                      {item.title || `Movie ID: ${item.movie_id || item.id}`}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => handleRemoveFavorite(item.id)}
+                    className="text-slate-500 hover:text-red-400 p-1.5 rounded transition shrink-0"
+                    title="Remove Favorite"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>
