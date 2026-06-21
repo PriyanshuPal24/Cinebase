@@ -8,7 +8,18 @@ export default function Home() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    // FIXED: Swapped 127.0.0.1 for localhost to resolve browser environment fetch rejections
+
+    const CACHE_KEY = 'home_movies_cache'; 
+
+    const cachedData = sessionStorage.getItem(CACHE_KEY);
+    if (cachedData) {
+      const { popular, topRated } = JSON.parse(cachedData);
+      setPopularMovies(popular);
+      setTopRatedMovies(topRated);
+      setLoading(false);
+      return;
+    }
+    
     Promise.all([
       fetch('http://localhost:8000/api/movies/popular').then((res) => {
         if (!res.ok) throw new Error('Failed to fetch trending collections');
@@ -19,15 +30,20 @@ export default function Home() {
           if (!res.ok) throw new Error('Failed to fetch top rated collections');
           return res.json();
         })
-        .catch(() => ({ results: [] })) // Fallback to avoid complete crash if backend endpoint isn't up
+        .catch(() => ({ results: [] }))
     ])
       .then(([popularData, topRatedData]) => {
-        setPopularMovies(popularData.results || []);
-        setTopRatedMovies(
-          topRatedData.results && topRatedData.results.length > 0 
-            ? topRatedData.results 
-            : [...(popularData.results || [])].reverse()
-        );
+        const popularList = popularData.results || [];
+        const topRatedList = topRatedData.results || [];
+
+        // 💾 Step 3: Save results to sessionStorage under your unique key
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+          popular: popularList,
+          topRated: topRatedList
+        }));
+
+        setPopularMovies(popularList);
+        setTopRatedMovies(topRatedList);
         setLoading(false);
       })
       .catch((err) => {

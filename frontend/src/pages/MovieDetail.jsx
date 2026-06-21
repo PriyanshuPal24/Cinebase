@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Calendar, Clock, Bookmark, Heart, Send } from 'lucide-react';
+import FavoriteButton from '../components/movies/FavoriteButton';
+
+const pendingFetches = {};
 
 export default function MovieDetail() {
   const { id } = useParams();
@@ -16,6 +19,19 @@ export default function MovieDetail() {
   ]);
 
   useEffect(() => {
+
+    const CACHE_KEY = `movie_detail_cache_${id}`; 
+
+    const cachedData = sessionStorage.getItem(CACHE_KEY);
+    if (cachedData) {
+      setMovie(JSON.parse(cachedData));
+      setLoading(false);
+      return; 
+    }
+
+     if (pendingFetches[CACHE_KEY]) return;
+    pendingFetches[CACHE_KEY] = true;
+
     setLoading(true);
     
     // Calls your local backend server to request distinct TMDB metadata parameters
@@ -31,42 +47,19 @@ export default function MovieDetail() {
         if (!data || data.success === false) {
           throw new Error(data.status_message || "Target movie record profile not found.");
         }
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        delete pendingFetches[CACHE_KEY];
+
         setMovie(data);
         setLoading(false);
       })
       .catch((err) => {
+        delete pendingFetches[CACHE_KEY]; 
         console.error("Movie extraction crash context:", err);
         setError(err.message);
         setLoading(false);
       });
   }, [id]);
-
-  const handleFavoriteToggle = async () => {
-    if (isTogglingFav) return;
-    setIsTogglingFav(true);
-
-    try {
-      // Note: Backend ideally needs a POST/DELETE route here instead of GET
-      const response = await fetch(`http://localhost:8000/api/library`, {
-        method: 'POST', 
-        headers: {
-          'Content-Type': 'application/json',
-          // Include your Auth token here if using JWT/OAuth2
-           'Authorization': `Bearer ${localStorage.getItem('access_token')}` 
-        },
-        body: JSON.stringify({ movie_id: id })
-      });
-
-      if (!response.ok) throw new Error("Failed to update library status");
-
-      setFavorite(!favorite);
-    } catch (err) {
-      console.error("Library sync error:", err);
-      alert("Could not update favorite selection.");
-    } finally {
-      setIsTogglingFav(false);
-    }
-  };
 
   const handlePostComment = (e) => {
     e.preventDefault();
@@ -141,15 +134,8 @@ export default function MovieDetail() {
           </div>
 
           {/* Engagement Controllers */}
-          <div className="flex flex-wrap gap-3">
-            <button 
-              onClick={handleFavoriteToggle} 
-              disabled={isTogglingFav}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border font-medium transition text-sm ${favorite ? 'bg-rose-600 border-rose-500 text-white' : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'} ${isTogglingFav ? 'opacity-50 cursor-not-allowed' : ''}`}
-            >
-              <Heart size={16} fill={favorite ? "currentColor" : "none"} />
-              {favorite ? 'Favorited' : 'Favorite'}
-            </button>
+          <div onClick={(e) => e.preventDefault()} className="relative z-20 pt-1 w-50">
+            <FavoriteButton movie={movie} />
           </div>
 
           <div className="space-y-2">
